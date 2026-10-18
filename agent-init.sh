@@ -14,6 +14,7 @@ AGENTS_CONFIG=(
   "codex|$HOME/.codex|AGENTS.md"
   "claude|$HOME/.claude|CLAUDE.md"
   "gemini|$HOME/.gemini|GEMINI.md"
+  "antigravity|$HOME/.gemini/config|GEMINI.md"
   "qoder|$HOME/.qoder|AGENTS.md"
 )
 
