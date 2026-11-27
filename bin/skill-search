@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在 ~/.agents 技能池中检索技能。放进技能池的 SKILL.md 直接可检索，不需要额外登记。
+# 在 ~/.agents 的已安装技能、技能池和 vendor 中检索 SKILL.md。
 #   skill-search <关键词...>   发现可自动使用的候选技能，支持中文和英文关键词
 #   skill-search --name <名>   按用户点名的技能精确查找，包括仅限点名的技能
 #   skill-search --check       检查检索目录、SKILL.md 和文件头
@@ -8,7 +8,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 POOL="$ROOT/skills-pool"
-SOURCES=("$POOL" "$ROOT/vendor/mattpocock-skills/skills")
+SOURCES=("$POOL" "$ROOT/vendor/mattpocock-skills/skills" "$ROOT/skills")
 TOP=8
 
 usage() {

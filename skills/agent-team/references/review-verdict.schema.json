@@ -1,51 +1,22 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Astra review verdict",
+  "title": "Astra review receipt",
   "type": "object",
   "additionalProperties": false,
-  "required": ["verdict", "summary", "findings", "unverified"],
+  "required": ["verdict", "open_blocking_ids", "unverified", "review_path"],
   "properties": {
     "verdict": {
       "type": "string",
       "enum": ["approve", "changes_requested"]
     },
-    "summary": {
-      "type": "string"
-    },
-    "findings": {
+    "open_blocking_ids": {
       "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["severity", "file", "line", "issue", "evidence", "suggestion"],
-        "properties": {
-          "severity": {
-            "type": "string",
-            "enum": ["blocker", "major", "minor"]
-          },
-          "file": {
-            "type": "string"
-          },
-          "line": {
-            "type": "integer"
-          },
-          "issue": {
-            "type": "string"
-          },
-          "evidence": {
-            "type": "string"
-          },
-          "suggestion": {
-            "type": "string"
-          }
-        }
-      }
+      "items": { "type": "string" }
     },
     "unverified": {
       "type": "array",
-      "items": {
-        "type": "string"
-      }
-    }
+      "items": { "type": "string" }
+    },
+    "review_path": { "type": "string" }
   }
 }

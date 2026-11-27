@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+t3_bin=${T3_ORCHESTRATE_BIN:-}
+if [[ -z $t3_bin ]]; then
+    t3_bin=$(command -v t3 || true)
+fi
+
+if [[ -z $t3_bin ]]; then
+    t3_base=${T3CODE_HOME:-"$HOME/.t3"}
+    t3_state="$t3_base/runtime/service-state.json"
+    if [[ -r $t3_state ]] && command -v jq >/dev/null; then
+        t3_version=$(jq -er '.activeVersion | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+([-+][A-Za-z0-9.-]+)?$"))' "$t3_state")
+        t3_bin="$t3_base/runtime/versions/$t3_version/t3"
+    fi
+fi
+
+if [[ -z $t3_bin || ! -f $t3_bin || ! -x $t3_bin ]]; then
+    printf '%s\n' 'T3 executable unavailable. Install the official t3 CLI or set T3_ORCHESTRATE_BIN to its executable path.' >&2
+    exit 127
+fi
+
+exec "$t3_bin" thread "$@"

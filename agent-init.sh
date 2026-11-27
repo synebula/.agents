@@ -1,125 +1,125 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# 将 ~/.agents 下的全局提示词和技能分发到各 AI CLI 客户端。
+# - 提示词：各客户端的入口统一软链接到本目录的 AGENTS.md。
+# - 技能：link＝逐个软链接到 <client>/skills/；native＝客户端原生扫描本仓库 skills/，跳过；
+#         none＝不分发，并清理此前由本脚本创建的技能链接。
+# - 技能池：skills-pool/ 随仓库分发，客户端通过 bin/skill-search 检索。
+# 可重复执行。替换已有文件或链接时先备份为 *.backup.<时间戳>。
+set -euo pipefail
 
-# AI CLI 工具及项目系统提示词和技能同步初始化脚本
-set -e
-
-# 颜色定义
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
-# 配置列表: 格式为 "tool_name|target_dir|target_filename"
+# 格式："客户端|配置目录|提示词文件名|技能模式"
 AGENTS_CONFIG=(
-  "codex|$HOME/.codex|AGENTS.md"
-  "claude|$HOME/.claude|CLAUDE.md"
-  "gemini|$HOME/.gemini|GEMINI.md"
-  "antigravity|$HOME/.gemini/config|GEMINI.md"
-  "qoder|$HOME/.qoder|AGENTS.md"
+  "codex|$HOME/.codex|AGENTS.md|none"
+  "claude|$HOME/.claude|CLAUDE.md|none"
+  "gemini|$HOME/.gemini|GEMINI.md|link"
+  "antigravity|$HOME/.gemini/config|GEMINI.md|link"
+  "qoder|$HOME/.qoder|AGENTS.md|link"
+  "pi|$HOME/.pi/agent|AGENTS.md|native"
 )
 
-# 源目录路径（脚本所在目录）
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SOURCE_FILE_AGENTS="$SCRIPT_DIR/AGENTS.md"
+SOURCE_AGENTS="$SCRIPT_DIR/AGENTS.md"
 SOURCE_SKILLS_DIR="$SCRIPT_DIR/skills"
+SKILL_SEARCH="$SCRIPT_DIR/bin/skill-search"
 
-echo "AI Agent 系统提示词与技能同步初始化工具"
-echo ""
+info() { echo -e "${GREEN}  ✓ $*${NC}"; }
+warn() { echo -e "${YELLOW}  ⚠ $*${NC}"; }
 
-# 检查源文件是否存在
-if [ ! -f "$SOURCE_FILE_AGENTS" ]; then
-    echo -e "${RED}错误: 源提示词文件 $SOURCE_FILE_AGENTS 不存在${NC}"
-    exit 1
-fi
-
-# 函数: 安全地创建或更新符号链接 (通用于文件或目录)
-# 参数: $1 = 源路径, $2 = 目标路径
-create_symlink() {
-    local source_path="$1"
-    local target_path="$2"
-    local target_dir="$(dirname "$target_path")"
-    
-    mkdir -p "$target_dir"
-    
-    if [ -e "$target_path" ] || [ -L "$target_path" ]; then
-        # 如果已经是正确的符号链接，跳过
-        if [ -L "$target_path" ] && [ "$(readlink -f "$target_path")" = "$(readlink -f "$source_path")" ]; then
-            return
-        fi
-        echo -e "${YELLOW}  ⚠ 目标已存在: $target_path${NC}"
-        echo "  → 备份现有文件/目录..."
-        mv "$target_path" "$target_path.backup.$(date +%Y%m%d_%H%M%S)"
-    fi
-    
-    ln -s "$source_path" "$target_path"
-    echo -e "${GREEN}  ✓ 成功创建符号链接: $target_path -> $source_path${NC}"
+backup_path() {
+  local target="$1"
+  local backup
+  backup="$target.backup.$(date +%Y%m%d_%H%M%S)"
+  mv "$target" "$backup"
+  warn "已备份 $target -> $backup"
 }
 
-# 函数: 同步技能目录并执行清理
-# 参数: $1 = 目标技能目录
+# 创建或更新软链接；目标已是正确链接时跳过。
+link_path() {
+  local source_path="$1" target_path="$2"
+  mkdir -p "$(dirname "$target_path")"
+  if [ -L "$target_path" ] && [ "$(readlink -f "$target_path")" = "$(readlink -f "$source_path")" ]; then
+    return
+  fi
+  if [ -e "$target_path" ] || [ -L "$target_path" ]; then
+    backup_path "$target_path"
+  fi
+  ln -s "$source_path" "$target_path"
+  info "链接 $target_path -> $source_path"
+}
+
+# 删除目标目录中指向本仓库技能的软链接；only_dangling=1 时只删失效链接。
+prune_skill_links() {
+  local target_skills_dir="$1" only_dangling="$2"
+  [ -d "$target_skills_dir" ] || return 0
+  local item link_target
+  for item in "$target_skills_dir"/*; do
+    [ -L "$item" ] || continue
+    link_target="$(readlink -f "$item" 2>/dev/null || true)"
+    [[ "$(readlink "$item")" == "$SOURCE_SKILLS_DIR"/* ]] || continue
+    if [ "$only_dangling" = 0 ] || [ ! -e "$link_target" ]; then
+      rm -f "$item"
+      warn "移除技能链接 $item"
+    fi
+  done
+}
+
 sync_skills() {
-    local target_skills_dir="$1"
-    
-    if [ ! -d "$SOURCE_SKILLS_DIR" ]; then
-        echo -e "${YELLOW}  ⚠ 源技能目录 $SOURCE_SKILLS_DIR 不存在，跳过技能同步${NC}"
-        return
-    fi
-    
-    mkdir -p "$target_skills_dir"
-    
-    # 1. 遍历源技能目录，创建或更新符号链接
-    for skill_path in "$SOURCE_SKILLS_DIR"/*; do
-        [ -d "$skill_path" ] || continue
-        create_symlink "$skill_path" "$target_skills_dir/$(basename "$skill_path")"
-    done
-    
-    # 2. 清理已被删除的远端失效技能链接
-    for item in "$target_skills_dir"/*; do
-        [ -L "$item" ] || continue
-        local link_target
-        link_target=$(readlink -f "$item" 2>/dev/null || true)
-        
-        # 如果软链接指向我们的源技能仓库，但源技能已不存，则进行清理
-        if [[ "$link_target" == "$SOURCE_SKILLS_DIR"/* ]] && [ ! -e "$link_target" ]; then
-            echo -e "${YELLOW}  → 检测到已失效的源技能，清理链接: $(basename "$item")${NC}"
-            rm -f "$item"
-        fi
-    done
+  local target_skills_dir="$1"
+  local skill_path
+  for skill_path in "$SOURCE_SKILLS_DIR"/*; do
+    [ -d "$skill_path" ] || continue
+    link_path "$skill_path" "$target_skills_dir/$(basename "$skill_path")"
+  done
+  prune_skill_links "$target_skills_dir" 1
 }
 
-# 函数: 初始化并同步全局 Agent 提示词配置
-# 参数: $1 = 工具命令名称, $2 = 配置根目录, $3 = 主提示词文件名
-init_agent() {
-    local tool_name="$1"
-    local target_dir="$2"
-    local target_filename="$3"
-    
-    echo "初始化 Agent $tool_name..."
-    
-    # 1. 链接主提示词文件
-    create_symlink "$SOURCE_FILE_AGENTS" "$target_dir/$target_filename"
-
-    # 2. 同步技能目录
-    sync_skills "$target_dir/skills"
-    
-    echo -e "${GREEN}  ✓ $tool_name 初始化/同步完成${NC}"
-    echo ""
+# 报告技能池中 skill-search 检索不到的条目。
+check_skill_pool() {
+  echo "检查技能池..."
+  "$SKILL_SEARCH" --check | while IFS= read -r issue; do
+    warn "$issue"
+  done
+  echo
 }
 
-# ============================================================================
-# 参数处理与主入口
-# ============================================================================
+init_client() {
+  local name="$1" dir="$2" file="$3" skills_mode="$4"
+  echo "初始化 $name..."
 
-# 遍历配置列表，判断目录是否存在，存在才初始化
-for config in "${AGENTS_CONFIG[@]}"; do
-    IFS='|' read -r name dir file <<< "$config"
+  link_path "$SOURCE_AGENTS" "$dir/$file"
+
+  case "$skills_mode" in
+    link) sync_skills "$dir/skills" ;;
+    native) info "$name 原生扫描 $SOURCE_SKILLS_DIR，跳过技能链接" ;;
+    none) prune_skill_links "$dir/skills" 0; info "$name 不分发技能" ;;
+    *) echo -e "${RED}  未知技能模式: $skills_mode${NC}"; return 1 ;;
+  esac
+  echo
+}
+
+main() {
+  if [ ! -f "$SOURCE_AGENTS" ]; then
+    echo -e "${RED}错误: $SOURCE_AGENTS 不存在${NC}"
+    exit 1
+  fi
+
+  check_skill_pool
+
+  local config name dir file skills_mode
+  for config in "${AGENTS_CONFIG[@]}"; do
+    IFS='|' read -r name dir file skills_mode <<< "$config"
     if [ -d "$dir" ]; then
-        init_agent "$name" "$dir" "$file"
+      init_client "$name" "$dir" "$file" "$skills_mode"
     else
-        echo -e "${YELLOW}  ⚠ $name 未安装且无配置目录 $dir，跳过${NC}"
-        echo ""
+      warn "$name 未安装（无 $dir），跳过"
     fi
-done
+  done
+  echo -e "${GREEN}完成。${NC}"
+}
 
-echo -e "${GREEN}完成! 所有全局配置已同步并清理失效技能。${NC}"
-echo ""
+main "$@"
