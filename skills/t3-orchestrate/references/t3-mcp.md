@@ -7,7 +7,8 @@
 - 当实例或选项待确认时，调用 `orchestrator_capabilities({})` 取得有效的 `parentThreadId`、`appOwnedSubagents` 和目标的 `canRunChildTask` 或 `canRunCrossProviderChildTask`。本机常用的实例为 `codex`、`claudeAgent`，以实际服务返回为准。
 - 调用 `delegate_task({ task, title, target: { providerInstanceId, model, options }, mode, clientRequestId })`。选项用提供方实际支持的 ID，例如 Codex 的 `reasoningEffort` 或 Claude 的 `effort`。需要独立 checkout 时加 `isolation: "worktree"`。
 - 需要在父会话看到可点击的原生完成卡片，或要并行推进时，用 `mode: "async"`，T3 会发完成通知。短任务可用 `mode: "wait"`，结果通常通过调用直接返回。异步回执有 `next` 时按回执等待唤醒；等待期间继续其他独立工作。
-- 每个独立任务或新评审轮次使用新的 `clientRequestId`。回执丢失时先检查是否已有任务，重试使用相同调用身份、参数和键。确实需要同一子会话的上下文时，按[线程发送](../../t3-threads/references/thread-operations.md#发送等待与停止)续接。
+- 后续工作先选上下文。依赖原线程的推理时续接，例如澄清、对齐分歧或核对它自己的发现是否关闭，按[线程发送](../../t3-threads/references/thread-operations.md#发送等待与停止)发给原线程。需要独立于原结论时另开派发，例如审核它参与提出的修改或做最终签收。用户的措辞指向同一上下文时按用户要求。
+- `clientRequestId` 只用于派发幂等：每次新派发用新键。回执丢失时先检查是否已有任务，重试使用相同调用身份、参数和键。
 
 ## 模型和顶层工作线程
 
