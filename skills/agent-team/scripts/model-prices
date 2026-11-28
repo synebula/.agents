@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if (( $# == 0 )); then
+    echo "Usage: model-prices PROVIDER/MODEL [PROVIDER/MODEL ...]" >&2
+    exit 2
+fi
+
+# The catalog is public. All filtering happens locally.
+source_url=https://models.dev/api.json
+curl -q --fail --silent --show-error --max-time 30 "$source_url" |
+    jq -e -s --arg source "$source_url" --args '
+        if length != 1 or (.[0] | type) != "object" or (.[0] | length) == 0 then
+            error("invalid model catalog")
+        else .[0] end as $catalog
+        | {
+            source: $source,
+            fetched_at: (now | todateiso8601),
+            unit: "USD per million tokens",
+            models: [
+                $ARGS.positional | unique[] as $key
+                | ($key | capture("^(?<provider>[^/]+)/(?<model>.+)$") // error("expected PROVIDER/MODEL")) as $id
+                | $catalog[$id.provider].models[$id.model].cost as $cost
+                | if ($cost.input | type) == "number" and ($cost.output | type) == "number"
+                     and $cost.input >= 0 and $cost.output >= 0
+                  then {key: $key, cost: $cost}
+                  else {key: $key, cost: null} end
+            ]
+        }
+    ' -- "$@"
