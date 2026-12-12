@@ -13,7 +13,7 @@ description: "处理 T3 Code 线程及跨会话通信。用户要查找、阅读
 | 给某个会话发消息、让它继续 | 核对目标后用 `t3_thread_send`。后续任务用 `mode: "queue"`。只在用户明确要改变正在执行的回合时用 `steer`，明确要打断重来时用 `restart`。 |
 | 看某一轮何时完成、停止某一轮 | 用回执的 `runId` 调用 `t3_thread_wait` 或 `t3_thread_interrupt`，再读回结果。 |
 | 管理线程、传递上下文 | 按需使用[队列和待答问题](references/thread-operations.md#队列和待答问题)、[组织与配置](references/thread-operations.md#组织与配置)、[上下文转移](references/thread-operations.md#上下文转移)或[附件消息](references/thread-operations.md#附件消息)。 |
-| 明确要求新开独立顶层会话 | 用 `t3_thread_launch`。需要从已有会话继承上下文时，用 `t3_thread_transfer` 的 `fork`。 |
+| 明确要求新开独立顶层会话 | 用 `t3_thread_launch`。需要从已有会话继承上下文时，用 `t3_thread_transfer` 的 `fork`。各入口的跨机器、完成卡片和结案能力见 [t3-orchestrate 的入口表](../t3-orchestrate/SKILL.md#选择入口)。 |
 
 保留目标的 `environmentId` 和 `threadId`，给用户展示 T3 返回的可点击链接。默认读少量 `messages`，排查工具或完成通知时再读 `activity`。发送或管理前核对目标和用户要求，只有需要跟进的消息才等待。报告实际投递状态和 `runId`。
 
