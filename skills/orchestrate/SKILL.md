@@ -1,5 +1,5 @@
 ---
-name: t3-orchestrate
+name: orchestrate
 description: 通过 T3 Code 把工作派给独立 Agent 或指定模型，并跟踪、验收和结案。用户要求调用另一个 Agent（如 Codex 调用 Claude Haiku、Claude Code 调用 Codex）、多 Agent 分工或独立评审时使用。
 ---
 
@@ -21,7 +21,7 @@ description: 通过 T3 Code 把工作派给独立 Agent 或指定模型，并跟
 
 目标机器未链接时，用 `t3_environment_link` 请用户在卡片中确认（配对码只在卡片里填）；没有链接能力时提示用户开启 Settings → Labs → Linked environments。只能走同机 CLI 时，派发前告诉用户这一入口没有卡片和结案命令。`threadId` 属于各自的环境，跨环境调用带对应的 `environmentId`。
 
-用户要查看、发送消息给已有线程、续接原会话或操作线程本身时，用 [t3-threads](../t3-threads/SKILL.md)。
+用户要查看、发送消息给已有线程、续接原会话或操作线程本身时，用 [threads](../threads/SKILL.md)。
 
 ## 派发与验收
 

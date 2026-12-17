@@ -34,7 +34,7 @@
 
 ## 目录与证据
 
-- 先用 T3 的 `orchestrator_capabilities` 核对实际提供方实例、模型与合法原生选项。短表有省略时，`search` 可按已知名称补查。别名以当前环境返回的实例为准，存在多个匹配时请用户选实例。 [T3 派发接口](../../t3-orchestrate/references/t3-mcp.md#派发子任务)
+- 先用 T3 的 `orchestrator_capabilities` 核对实际提供方实例、模型与合法原生选项。短表有省略时，`search` 可按已知名称补查。别名以当前环境返回的实例为准，存在多个匹配时请用户选实例。 [T3 派发接口](../../orchestrate/references/t3-mcp.md#派发子任务)
 - 维护时可用同一提供方环境的 CLI 或 SDK 只读补查目录，尤其是短表遗漏且名称未知时。Codex 查 `model/list`，Claude Code 查已安装 Agent SDK 的 `supportedModels()`。实际执行资格仍由 T3 核对。 [Codex 模型目录](https://learn.chatgpt.com/docs/app-server#list-models-modellist) · [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/typescript#query-object)
 - 表里只记可用来选型的信息。用团队验收的 T3 任务链接、官方资料或可比较的公开评测作证据，说明适用条件和关键限制。
 

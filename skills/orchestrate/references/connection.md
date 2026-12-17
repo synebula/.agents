@@ -17,10 +17,10 @@ ELECTRON_RUN_AS_NODE=1 "$T3_ACP_MCP_NODE" ${T3_ACP_MCP_ENTRYPOINT:+"$T3_ACP_MCP_
 
 ## 同机 CLI
 
-在 T3 服务所属的系统账号下使用官方 `t3 thread`。`t3-orchestrate/scripts/t3-thread` 依次从 `T3_ORCHESTRATE_BIN`、PATH 和 `service-state.json` 的 `activeVersion` 解析官方二进制（最后一种需要 `jq`），升级后照常可用；`--version` 显示解析到的版本。脚本从编排技能实体目录取绝对路径。CLI 通过 T3 管理短期认证。
+在 T3 服务所属的系统账号下使用官方 `t3 thread`。`orchestrate/scripts/t3-thread` 依次从 `T3_ORCHESTRATE_BIN`、PATH 和 `service-state.json` 的 `activeVersion` 解析官方二进制（最后一种需要 `jq`），升级后照常可用；`--version` 显示解析到的版本。脚本从编排技能实体目录取绝对路径。CLI 通过 T3 管理短期认证。
 
 ```bash
-runner="/absolute/path/to/t3-orchestrate/scripts/t3-thread"
+runner="/absolute/path/to/orchestrate/scripts/t3-thread"
 "$runner" list --project "$project" --json
 "$runner" show --json --messages 0 "$thread_id"
 "$runner" start --provider "$instance" --model "$model" --title "$title" --json "$project" - < "$brief"
